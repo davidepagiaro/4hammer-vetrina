@@ -1,0 +1,566 @@
+// 4Hammer Vetrina Pubblica (GitHub Pages / Statico) — Zero segreti, 100% live su Supabase Edge Function public-catalog
+const PUBLIC_CATALOG_API = "https://fwfutukbothjobnxppvx.supabase.co/functions/v1/public-catalog";
+const CART_STORAGE_KEY = "4hammer_public_vetrina_cart_v1";
+
+const state = {
+    allItems: [],
+    categories: [],
+    shop: { name: "4Hammer", whatsapp_number: "", pickup_city: "Genova" },
+    searchQuery: "",
+    activeCategory: "all",
+    sortBy: "recent",
+    selectedIds: [],
+    detailItem: null,
+    detailPhotoIdx: 0,
+    lastRequest: null,
+};
+
+function esc(str) {
+    return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function fmtPrice(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return "Su richiesta";
+    return Number.isInteger(n) ? `${n} €` : `${n.toFixed(2).replace(".", ",")} €`;
+}
+
+function showToast(msg) {
+    const el = document.getElementById("v-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+}
+
+function saveCartToStorage() {
+    try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.selectedIds));
+    } catch (_) {}
+}
+
+function loadCartFromStorage() {
+    try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+            state.selectedIds = parsed.map(String).filter(Boolean);
+        }
+    } catch (_) {}
+}
+
+function getFilteredAndSortedItems() {
+    const q = state.searchQuery.toLowerCase().trim();
+    const cat = state.activeCategory;
+    let list = state.allItems.filter(it => {
+        if (cat !== "all" && it.categoria_generale !== cat) return false;
+        if (q) {
+            const hay = `${it.titolo} ${it.categoria_generale} ${it.categoria} ${it.brand} ${it.descrizione}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    const sortBy = state.sortBy;
+    list = [...list];
+    if (sortBy === "price_asc") {
+        list.sort((a, b) => (a.prezzo || 999999) - (b.prezzo || 999999));
+    } else if (sortBy === "price_desc") {
+        list.sort((a, b) => (b.prezzo || 0) - (a.prezzo || 0));
+    } else if (sortBy === "name_asc") {
+        list.sort((a, b) => String(a.titolo || "").localeCompare(String(b.titolo || ""), "it", { sensitivity: "base" }));
+    } else if (sortBy === "cat_asc") {
+        list.sort((a, b) => {
+            const c = String(a.categoria_generale || "").localeCompare(String(b.categoria_generale || ""), "it");
+            return c !== 0 ? c : String(a.titolo || "").localeCompare(String(b.titolo || ""), "it");
+        });
+    } else {
+        list.sort((a, b) => Date.parse(b.data_inserimento || "") - Date.parse(a.data_inserimento || ""));
+    }
+    return list;
+}
+
+function renderCategories() {
+    const box = document.getElementById("v-category-chips");
+    if (!box) return;
+    const counts = { all: state.allItems.length };
+    state.allItems.forEach(it => {
+        counts[it.categoria_generale] = (counts[it.categoria_generale] || 0) + 1;
+    });
+
+    const chips = [
+        `<button type="button" class="v-cat-chip${state.activeCategory === "all" ? " active" : ""}" onclick="setVetrinaCategory('all')">Tutte (${counts.all})</button>`,
+        ...state.categories.map(cat =>
+            `<button type="button" class="v-cat-chip${state.activeCategory === cat ? " active" : ""}" onclick="setVetrinaCategory('${esc(cat)}')">${esc(cat)} (${counts[cat] || 0})</button>`
+        ),
+    ];
+    box.innerHTML = chips.join("");
+}
+
+function updateSelectionUi() {
+    const idSet = new Set(state.selectedIds);
+    const selectedItems = state.selectedIds
+        .map(id => state.allItems.find(x => x.id === id))
+        .filter(Boolean);
+    const total = selectedItems.reduce((s, it) => s + (Number(it.prezzo) || 0), 0);
+
+    const badge = document.getElementById("v-cart-badge");
+    if (badge) badge.textContent = String(selectedItems.length);
+
+    const fBar = document.getElementById("v-floating-bar");
+    const fCnt = document.getElementById("v-floating-count");
+    const fTot = document.getElementById("v-floating-total");
+    if (fBar) {
+        fBar.classList.toggle("hidden", selectedItems.length === 0);
+        if (fCnt) fCnt.textContent = `${selectedItems.length} ${selectedItems.length === 1 ? "articolo selezionato" : "articoli selezionati"}`;
+        if (fTot) fTot.textContent = `${total.toFixed(2).replace(".", ",")} €`;
+    }
+
+    document.querySelectorAll(".v-card[data-id]").forEach(card => {
+        const isSel = idSet.has(card.getAttribute("data-id"));
+        card.classList.toggle("is-selected", isSel);
+        const btn = card.querySelector(".v-card-select-btn");
+        if (btn) {
+            btn.classList.toggle("is-selected", isSel);
+            btn.textContent = isSel ? "✓ Nella mia lista" : "+ Seleziona";
+        }
+    });
+
+    if (state.detailItem) {
+        const dBtn = document.getElementById("v-detail-toggle-btn");
+        const isSel = idSet.has(state.detailItem.id);
+        if (dBtn) {
+            dBtn.textContent = isSel ? "✓ Rimuovi dalla mia lista" : "+ Aggiungi alla mia lista";
+        }
+    }
+}
+
+function renderGrid() {
+    const grid = document.getElementById("v-grid");
+    const info = document.getElementById("v-count-info");
+    if (!grid) return;
+
+    const list = getFilteredAndSortedItems();
+    const idSet = new Set(state.selectedIds);
+    if (info) {
+        info.textContent = `${list.length} ${list.length === 1 ? "articolo disponibile" : "articoli disponibili"}`;
+    }
+
+    if (list.length === 0) {
+        grid.innerHTML = `<div class="v-loading-box">Nessun articolo trovato con i filtri attuali.</div>`;
+        return;
+    }
+
+    grid.innerHTML = list.map(it => {
+        const isSel = idSet.has(it.id);
+        const cover = (it.immagini && it.immagini[0]) || "";
+        const imgCount = (it.immagini || []).length;
+        const chBadges = [];
+        if (it.vinted_url) chBadges.push(`<span class="v-ch-tag vinted">Vinted</span>`);
+        if (it.wallapop_url) chBadges.push(`<span class="v-ch-tag wallapop">Wallapop</span>`);
+        if (!chBadges.length) chBadges.push(`<span class="v-ch-tag direct">Su richiesta / Lotto</span>`);
+
+        return `
+            <article class="v-card${isSel ? " is-selected" : ""}" data-id="${esc(it.id)}">
+                <div class="v-card-cover" onclick="openDetailModal('${esc(it.id)}')">
+                    ${cover ? `<img src="${esc(cover)}" alt="${esc(it.titolo)}" loading="lazy" decoding="async">` : `<div class="v-card-noimg">🖼️</div>`}
+                    <span class="v-cat-pill">${esc(it.categoria_generale)}</span>
+                    <span class="v-price-pill">${esc(fmtPrice(it.prezzo))}</span>
+                    ${imgCount > 1 ? `<span class="v-photo-cnt">📷 ${imgCount}</span>` : ""}
+                </div>
+                <div class="v-card-body">
+                    <div class="v-card-title" onclick="openDetailModal('${esc(it.id)}')" title="${esc(it.titolo)}">${esc(it.titolo)}</div>
+                    <div class="v-card-ch-row">${chBadges.join("")}</div>
+                    <button type="button" class="v-card-select-btn${isSel ? " is-selected" : ""}" onclick="toggleSelectProduct('${esc(it.id)}')">
+                        ${isSel ? "✓ Nella mia lista" : "+ Seleziona"}
+                    </button>
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+
+window.onVetrinaSearch = function(val) {
+    state.searchQuery = String(val || "");
+    const clr = document.getElementById("v-search-clear");
+    if (clr) clr.classList.toggle("hidden", !state.searchQuery.trim());
+    renderGrid();
+};
+
+window.clearVetrinaSearch = function() {
+    const inp = document.getElementById("v-search-input");
+    if (inp) inp.value = "";
+    window.onVetrinaSearch("");
+};
+
+window.onVetrinaSort = function(val) {
+    state.sortBy = String(val || "recent");
+    renderGrid();
+};
+
+window.setVetrinaCategory = function(cat) {
+    state.activeCategory = String(cat || "all");
+    renderCategories();
+    renderGrid();
+};
+
+window.toggleSelectProduct = function(productId) {
+    const pid = String(productId || "");
+    if (!pid) return;
+    const idx = state.selectedIds.indexOf(pid);
+    if (idx >= 0) {
+        state.selectedIds.splice(idx, 1);
+    } else {
+        if (state.selectedIds.length >= 40) {
+            showToast("Puoi selezionare al massimo 40 articoli per richiesta.");
+            return;
+        }
+        state.selectedIds.push(pid);
+    }
+    saveCartToStorage();
+    updateSelectionUi();
+};
+
+window.clearCartSelection = function() {
+    state.selectedIds = [];
+    saveCartToStorage();
+    updateSelectionUi();
+    renderCartModalContents();
+};
+
+/* ---------------- SCHEDA SINTETICA PRODOTTO ---------------- */
+function renderDetailPhoto() {
+    const it = state.detailItem;
+    if (!it) return;
+    const imgs = it.immagini || [];
+    const imgEl = document.getElementById("v-detail-img");
+    const cntEl = document.getElementById("v-detail-counter");
+    const prevBtn = document.getElementById("v-detail-prev");
+    const nextBtn = document.getElementById("v-detail-next");
+    const thumbsEl = document.getElementById("v-detail-thumbs");
+
+    if (imgs.length === 0) {
+        if (imgEl) imgEl.src = "";
+        if (cntEl) cntEl.textContent = "0 / 0";
+        if (prevBtn) prevBtn.classList.add("hidden");
+        if (nextBtn) nextBtn.classList.add("hidden");
+        if (thumbsEl) thumbsEl.innerHTML = "";
+        return;
+    }
+
+    const idx = ((state.detailPhotoIdx % imgs.length) + imgs.length) % imgs.length;
+    state.detailPhotoIdx = idx;
+    if (imgEl) {
+        imgEl.src = imgs[idx];
+        imgEl.alt = it.titolo;
+    }
+    if (cntEl) cntEl.textContent = `${idx + 1} / ${imgs.length}`;
+    if (prevBtn) prevBtn.classList.toggle("hidden", imgs.length <= 1);
+    if (nextBtn) nextBtn.classList.toggle("hidden", imgs.length <= 1);
+    if (thumbsEl) {
+        thumbsEl.innerHTML = imgs.length > 1
+            ? imgs.map((u, i) =>
+                `<button type="button" class="v-detail-thumb${i === idx ? " active" : ""}" onclick="setDetailPhoto(${i})"><img src="${esc(u)}" alt=""></button>`
+            ).join("")
+            : "";
+    }
+}
+
+window.openDetailModal = function(productId) {
+    const it = state.allItems.find(x => x.id === String(productId));
+    if (!it) return;
+    state.detailItem = it;
+    state.detailPhotoIdx = 0;
+
+    document.getElementById("v-detail-title").textContent = it.titolo;
+    document.getElementById("v-detail-price").textContent = fmtPrice(it.prezzo);
+    const descEl = document.getElementById("v-detail-desc");
+    descEl.textContent = it.descrizione || "Articolo come da foto. Per dettagli extra o lotti multipli aggiungilo alla tua lista.";
+
+    const condLabels = { "1": "Nuovo", "2": "Nuovo senza etichetta", "3": "Ottimo", "4": "Buono", "5": "Discreto" };
+    const condNice = condLabels[String(it.condizione || "").trim()] || String(it.condizione || "").trim();
+    const badges = [it.categoria_generale, it.brand, condNice].filter(Boolean);
+    document.getElementById("v-detail-badges").innerHTML = badges
+        .map(b => `<span class="v-info-pill">${esc(b)}</span>`)
+        .join("");
+
+    const chLinks = [];
+    if (it.vinted_url) {
+        chLinks.push(`<a href="${esc(it.vinted_url)}" target="_blank" rel="noopener" class="v-ext-link vinted">Vedi su Vinted ↗</a>`);
+    }
+    if (it.wallapop_url) {
+        chLinks.push(`<a href="${esc(it.wallapop_url)}" target="_blank" rel="noopener" class="v-ext-link wallapop">Vedi su Wallapop ↗</a>`);
+    }
+    document.getElementById("v-detail-channels").innerHTML = chLinks.length
+        ? `<span style="font-size:0.76rem;color:#94a3b8;font-weight:600;">Disponibile anche su:</span> ${chLinks.join("")}`
+        : `<span style="font-size:0.76rem;color:#94a3b8;">Disponibile per lotto dedicato su Vinted/Wallapop o consegna a mano.</span>`;
+
+    renderDetailPhoto();
+    updateSelectionUi();
+    document.getElementById("v-detail-modal").classList.remove("hidden");
+};
+
+window.stepDetailPhoto = function(delta) {
+    state.detailPhotoIdx += Number(delta) || 0;
+    renderDetailPhoto();
+};
+
+window.setDetailPhoto = function(idx) {
+    state.detailPhotoIdx = Number(idx) || 0;
+    renderDetailPhoto();
+};
+
+window.closeDetailModal = function() {
+    state.detailItem = null;
+    document.getElementById("v-detail-modal").classList.add("hidden");
+};
+
+window.toggleCurrentDetailInCart = function() {
+    if (!state.detailItem) return;
+    window.toggleSelectProduct(state.detailItem.id);
+};
+
+/* ---------------- CARRELLO & INVIO RICHIESTA ---------------- */
+function renderCartModalContents() {
+    const itemsBox = document.getElementById("v-cart-items");
+    const sumBox = document.getElementById("v-cart-summary-box");
+    const totalEl = document.getElementById("v-cart-total-val");
+    if (!itemsBox || !sumBox) return;
+
+    const selected = state.selectedIds
+        .map(id => state.allItems.find(x => x.id === id))
+        .filter(Boolean);
+
+    if (selected.length === 0) {
+        itemsBox.innerHTML = `<div class="v-loading-box" style="padding:24px;">Non hai ancora selezionato nessun articolo. Clicca <strong>+ Seleziona</strong> sugli articoli che ti interessano!</div>`;
+        sumBox.classList.add("hidden");
+        return;
+    }
+
+    const total = selected.reduce((s, it) => s + (Number(it.prezzo) || 0), 0);
+    if (totalEl) totalEl.textContent = `${total.toFixed(2).replace(".", ",")} €`;
+    sumBox.classList.remove("hidden");
+
+    itemsBox.innerHTML = selected.map(it => {
+        const thumb = (it.immagini && it.immagini[0]) || "";
+        return `
+            <div class="v-cart-item">
+                ${thumb ? `<img src="${esc(thumb)}" alt="">` : ""}
+                <div class="v-cart-item-info">
+                    <div class="v-cart-item-title">${esc(it.titolo)}</div>
+                    <div class="v-cart-item-price">${esc(fmtPrice(it.prezzo))}</div>
+                </div>
+                <button type="button" class="v-cart-rem" onclick="removeCartItem('${esc(it.id)}')" aria-label="Rimuovi">&times;</button>
+            </div>
+        `;
+    }).join("");
+}
+
+window.removeCartItem = function(id) {
+    window.toggleSelectProduct(id);
+    renderCartModalContents();
+};
+
+window.openCartModal = function() {
+    document.getElementById("v-cart-step-form").classList.remove("hidden");
+    document.getElementById("v-cart-step-done").classList.add("hidden");
+    renderCartModalContents();
+    document.getElementById("v-cart-modal").classList.remove("hidden");
+};
+
+window.closeCartModal = function() {
+    document.getElementById("v-cart-modal").classList.add("hidden");
+};
+
+window.submitVetrinaRequest = async function() {
+    const selected = state.selectedIds.filter(id => state.allItems.some(x => x.id === id));
+    if (selected.length === 0) {
+        showToast("Seleziona almeno 1 prodotto.");
+        return;
+    }
+    const modeEl = document.querySelector('input[name="v-fulfillment-mode"]:checked');
+    const mode = modeEl ? modeEl.value : "vinted";
+    const customerName = (document.getElementById("v-cust-name")?.value || "").trim();
+    const customerNote = (document.getElementById("v-cust-note")?.value || "").trim();
+
+    const btn = document.getElementById("v-submit-req-btn");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Creazione lista...";
+    }
+    try {
+        const originClean = `${location.origin}${location.pathname}`;
+        const res = await fetch(PUBLIC_CATALOG_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "create_request",
+                product_ids: selected,
+                fulfillment_mode: mode,
+                customer_name: customerName,
+                customer_note: customerNote,
+                origin_url: originClean,
+            }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            throw new Error(data.error || `Errore HTTP ${res.status}`);
+        }
+        state.lastRequest = data;
+
+        document.getElementById("v-done-code").textContent = data.code || "";
+        const isHand = String(mode).startsWith("hand_");
+        document.getElementById("v-done-desc").textContent = isHand
+            ? "Richiesta inviata! Apri subito la chat WhatsApp per accordarci su consegna a mano e pagamento (ti manderò lì eventuale link PayPal dopo verifica disponibilità)."
+            : `Richiesta inviata! Apri la chat WhatsApp oppure copiami il link/codice: creerò subito il lotto dedicato su ${mode === "vinted" ? "Vinted" : "Wallapop"} e ti manderò il link per l'acquisto.`;
+
+        const waBtn = document.getElementById("v-done-wa-link");
+        if (waBtn) {
+            if (data.whatsapp_url) {
+                waBtn.href = data.whatsapp_url;
+                waBtn.classList.remove("hidden");
+            } else {
+                waBtn.classList.add("hidden");
+            }
+        }
+        const copyLinkBtn = document.getElementById("v-done-copy-link-btn");
+        if (copyLinkBtn) copyLinkBtn.classList.toggle("hidden", !data.list_url);
+
+        const ta = document.getElementById("v-done-preview-text");
+        if (ta) ta.value = data.share_text || "";
+
+        document.getElementById("v-cart-step-form").classList.add("hidden");
+        document.getElementById("v-cart-step-done").classList.remove("hidden");
+        showToast(`Lista ${data.code} pronta!`);
+    } catch (err) {
+        showToast(`Errore: ${err.message}`);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Conferma e prepara richiesta →";
+        }
+    }
+};
+
+window.copyLastRequestLink = async function() {
+    const link = state.lastRequest && state.lastRequest.list_url;
+    if (!link) return;
+    try {
+        await navigator.clipboard.writeText(link);
+        showToast("Link lista copiato negli appunti!");
+    } catch (_) {
+        showToast("Copia il link dal testo qui sotto.");
+    }
+};
+
+window.copyLastRequestText = async function() {
+    const txt = (state.lastRequest && state.lastRequest.share_text) || document.getElementById("v-done-preview-text")?.value || "";
+    if (!txt) return;
+    try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Testo lista copiato!");
+    } catch (_) {
+        showToast("Seleziona e copia il testo dal riquadro.");
+    }
+};
+
+window.resetCartAfterDone = function() {
+    state.selectedIds = [];
+    saveCartToStorage();
+    updateSelectionUi();
+    window.closeCartModal();
+};
+
+async function maybeLoadSharedListFromUrl() {
+    const params = new URLSearchParams(location.search);
+    const qParam = params.get("q");
+    const catParam = params.get("cat");
+    const listCode = (params.get("lista") || "").trim().toUpperCase();
+
+    if (qParam) {
+        state.searchQuery = qParam;
+        const inp = document.getElementById("v-search-input");
+        if (inp) inp.value = qParam;
+        const clr = document.getElementById("v-search-clear");
+        if (clr) clr.classList.remove("hidden");
+    }
+    if (catParam && state.categories.includes(catParam)) {
+        state.activeCategory = catParam;
+    }
+
+    if (listCode) {
+        try {
+            const res = await fetch(`${PUBLIC_CATALOG_API}?code=${encodeURIComponent(listCode)}`);
+            const data = await res.json();
+            if (res.ok && data.ok && data.request) {
+                const availSet = new Set(state.allItems.map(x => x.id));
+                const ids = (data.request.product_ids || []).filter(id => availSet.has(String(id)));
+                if (ids.length > 0) {
+                    state.selectedIds = ids;
+                    saveCartToStorage();
+                }
+                const banner = document.getElementById("v-shared-list-banner");
+                if (banner) {
+                    banner.classList.remove("hidden");
+                    banner.innerHTML = `
+                        <span>📋 Stai visualizzando la lista salvata <strong>${esc(listCode)}</strong> (${ids.length} articol${ids.length === 1 ? "o" : "i"} ancora disponibil${ids.length === 1 ? "e" : "i"}).</span>
+                        <button type="button" class="v-btn-gold" style="padding:6px 12px;font-size:0.78rem;" onclick="openCartModal()">Apri selezione</button>
+                    `;
+                }
+            }
+        } catch (_) {}
+    }
+}
+
+async function initPublicVetrina() {
+    loadCartFromStorage();
+    try {
+        const res = await fetch(PUBLIC_CATALOG_API);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        state.allItems = Array.isArray(data.items) ? data.items : [];
+        state.categories = Array.isArray(data.categories) ? data.categories : [];
+        if (data.shop) state.shop = data.shop;
+
+        // Rimuovi dal carrello locale eventuali prodotti già venduti
+        const validIds = new Set(state.allItems.map(x => x.id));
+        state.selectedIds = state.selectedIds.filter(id => validIds.has(id));
+        saveCartToStorage();
+
+        const sub = document.getElementById("v-shop-subtitle");
+        if (sub && state.shop.pickup_city) {
+            sub.textContent = `Catalogo live · Lotti Vinted/Wallapop o consegna a mano (${state.shop.pickup_city})`;
+        }
+
+        await maybeLoadSharedListFromUrl();
+        renderCategories();
+        renderGrid();
+        updateSelectionUi();
+    } catch (err) {
+        const grid = document.getElementById("v-grid");
+        if (grid) {
+            grid.innerHTML = `<div class="v-loading-box">Impossibile caricare il catalogo al momento (${esc(err.message)}). Riprova tra qualche secondo.</div>`;
+        }
+    }
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+        window.closeDetailModal();
+        window.closeCartModal();
+    } else if (state.detailItem && e.key === "ArrowLeft") {
+        window.stepDetailPhoto(-1);
+    } else if (state.detailItem && e.key === "ArrowRight") {
+        window.stepDetailPhoto(1);
+    }
+});
+
+document.addEventListener("DOMContentLoaded", initPublicVetrina);
