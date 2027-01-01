@@ -1,6 +1,7 @@
 // 4Hammer Vetrina Pubblica (GitHub Pages / Statico) — Zero segreti, 100% live su Supabase Edge Function public-catalog
 const PUBLIC_CATALOG_API = "https://fwfutukbothjobnxppvx.supabase.co/functions/v1/public-catalog";
 const CART_STORAGE_KEY = "4hammer_public_vetrina_cart_v1";
+const CUST_STORAGE_KEY = "4hammer_public_vetrina_cust_v1";
 const BUNDLE_DISCOUNT_MIN_ITEMS = 3;
 const BUNDLE_DISCOUNT_PCT = 10;
 
@@ -467,6 +468,15 @@ window.removeCartItem = function(id) {
 window.openCartModal = function() {
     document.getElementById("v-cart-step-form").classList.remove("hidden");
     document.getElementById("v-cart-step-done").classList.add("hidden");
+    try {
+        const saved = JSON.parse(localStorage.getItem(CUST_STORAGE_KEY) || "null");
+        if (saved && typeof saved === "object") {
+            const nEl = document.getElementById("v-cust-name");
+            const pEl = document.getElementById("v-cust-phone");
+            if (nEl && !nEl.value && saved.name) nEl.value = saved.name;
+            if (pEl && !pEl.value && saved.phone) pEl.value = saved.phone;
+        }
+    } catch (_) {}
     renderCartModalContents();
     document.getElementById("v-cart-modal").classList.remove("hidden");
 };
@@ -484,7 +494,13 @@ window.submitVetrinaRequest = async function() {
     const modeEl = document.querySelector('input[name="v-fulfillment-mode"]:checked');
     const mode = modeEl ? modeEl.value : "vinted";
     const customerName = (document.getElementById("v-cust-name")?.value || "").trim();
+    const customerPhone = (document.getElementById("v-cust-phone")?.value || "").trim();
     const customerNote = (document.getElementById("v-cust-note")?.value || "").trim();
+    try {
+        if (customerName || customerPhone) {
+            localStorage.setItem(CUST_STORAGE_KEY, JSON.stringify({ name: customerName, phone: customerPhone }));
+        }
+    } catch (_) {}
 
     const btn = document.getElementById("v-submit-req-btn");
     if (btn) {
@@ -501,6 +517,7 @@ window.submitVetrinaRequest = async function() {
                 product_ids: selected,
                 fulfillment_mode: mode,
                 customer_name: customerName,
+                customer_phone: customerPhone,
                 customer_note: customerNote,
                 origin_url: originClean,
             }),
