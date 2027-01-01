@@ -16,6 +16,7 @@ const state = {
     sharedListCode: "",
     sharedListIds: [],
     sharedListMeta: null,
+    sharedListSent: false,
     detailItem: null,
     detailPhotoIdx: 0,
     lastRequest: null,
@@ -213,7 +214,13 @@ function updateSelectionUi() {
         if (fCnt) fCnt.textContent = `${selectedItems.length} ${selectedItems.length === 1 ? "articolo selezionato" : "articoli selezionati"}`;
         if (fTot) fTot.innerHTML = renderPricingHtml(pricing);
         if (fCta) {
-            fCta.textContent = state.sharedListMode ? "Procedi in 4Hammer →" : "Procedi →";
+            if (state.sharedListMode && state.sharedListSent) {
+                fCta.textContent = "✓ Richiesta inviata a 4Hammer";
+                fCta.classList.add("is-sent");
+            } else {
+                fCta.textContent = state.sharedListMode ? "Procedi in 4Hammer →" : "Procedi →";
+                fCta.classList.remove("is-sent");
+            }
         }
     }
 
@@ -585,10 +592,6 @@ window.exitSharedListMode = function() {
     updateSelectionUi();
 };
 
-window.closeSentAppModal = function() {
-    document.getElementById("v-sent-app-modal")?.classList.add("hidden");
-};
-
 window.sendSharedListToApp = async function() {
     const code = state.sharedListCode;
     if (!code) {
@@ -623,50 +626,23 @@ window.sendSharedListToApp = async function() {
         syncErr = err && err.message ? err.message : "Errore di rete";
     }
 
-    const isLocalHost = (location.hostname === "127.0.0.1" || location.hostname === "localhost");
-    const appBase = isLocalHost ? location.origin : "http://127.0.0.1:8000";
-    const targetUrl = `${appBase}/index.html?open_vetrina_lot=${encodeURIComponent(code)}`;
-
-    if (ctaBtn) {
-        ctaBtn.disabled = false;
-        ctaBtn.textContent = syncOk ? "✓ Inviata in 4Hammer" : "Procedi in 4Hammer →";
-    }
+    if (ctaBtn) ctaBtn.disabled = false;
 
     if (!syncOk) {
+        if (ctaBtn) {
+            ctaBtn.textContent = "Procedi in 4Hammer →";
+            ctaBtn.classList.remove("is-sent");
+        }
         showToast(`Errore invio a 4Hammer: ${syncErr}`);
         return;
     }
 
-    showToast(`Richiesta ${code} inviata in 4Hammer (Offerta Lotti)!`);
-
-    // Se siamo già sul server locale del PC, apri subito 4Hammer in Offerta Lotti
-    if (isLocalHost) {
-        window.location.href = targetUrl;
-        return;
+    state.sharedListSent = true;
+    if (ctaBtn) {
+        ctaBtn.textContent = "✓ Richiesta inviata a 4Hammer";
+        ctaBtn.classList.add("is-sent");
     }
-
-    // Da GitHub Pages (PC, cellulare, browser integrato): mostra subito conferma chiara (zero schermate ERR_CONNECTION_REFUSED!)
-    const badgeEl = document.getElementById("v-sent-app-badge");
-    if (badgeEl) badgeEl.textContent = `✓ Lista ${code} (${state.selectedIds.length} art.) pronta in Offerta Lotti`;
-    const openLink = document.getElementById("v-sent-app-open-link");
-    if (openLink) openLink.href = targetUrl;
-    document.getElementById("v-sent-app-modal")?.classList.remove("hidden");
-
-    // Su PC desktop, se 4Hammer locale risponde entro 900ms, prova ad aprirlo automaticamente in una nuova scheda
-    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
-    if (!isMobileUa) {
-        try {
-            const ctrl = new AbortController();
-            const tId = setTimeout(() => ctrl.abort(), 900);
-            const hRes = await fetch("http://127.0.0.1:8000/api/health", { signal: ctrl.signal, mode: "cors" });
-            clearTimeout(tId);
-            if (hRes && hRes.ok) {
-                window.open(targetUrl, "_blank", "noopener");
-            }
-        } catch (_) {
-            // Se bloccato da CORS/PNA/webview, il tasto "Apri 4Hammer su questo PC ↗" resta pronto nella modale!
-        }
-    }
+    showToast(`✓ Richiesta ${code} inviata a 4Hammer!`);
 };
 
 async function maybeLoadSharedListFromUrl() {
@@ -766,7 +742,6 @@ document.addEventListener("keydown", e => {
         window.closeDetailModal();
         window.closeCartModal();
         window.closeShareModal();
-        window.closeSentAppModal();
     } else if (state.detailItem && e.key === "ArrowLeft") {
         window.stepDetailPhoto(-1);
     } else if (state.detailItem && e.key === "ArrowRight") {
