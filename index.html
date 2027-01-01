@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=12">
+    <link rel="stylesheet" href="vetrina.css?v=13">
 </head>
 <body>
     <header class="v-header">
@@ -43,9 +43,11 @@
         <section class="v-controls-card" aria-label="Ricerca e filtri catalogo">
             <div class="v-controls-top">
                 <div class="v-search-wrap">
-                    <span class="v-search-ico" aria-hidden="true">🔍</span>
                     <input type="text" id="v-search-input" class="v-search-input" placeholder="Cerca miniature, Warhammer, Magic..." oninput="onVetrinaSearch(this.value)" autocomplete="off">
                     <button type="button" id="v-search-clear" class="v-search-clear hidden" onclick="clearVetrinaSearch()" aria-label="Pulisci ricerca">&times;</button>
+                    <button type="button" class="v-search-ico-btn" onclick="document.getElementById('v-search-input')?.focus()" title="Cerca" aria-label="Cerca">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </button>
                 </div>
                 <div class="v-controls-subrow">
                     <div class="v-sort-wrap">
@@ -57,6 +59,9 @@
                             <option value="name_asc">Nome (A → Z)</option>
                             <option value="cat_asc">Categoria</option>
                         </select>
+                        <span class="v-select-chevron" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -65,7 +70,9 @@
                     <span class="v-tags-dropdown-title">Tag più frequenti</span>
                     <span class="v-tags-dropdown-right">
                         <span id="v-tags-active-pill" class="v-tags-active-pill">Tutte</span>
-                        <span class="v-tags-dropdown-chevron" aria-hidden="true">▾</span>
+                        <span class="v-tags-dropdown-chevron" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
                     </span>
                 </summary>
                 <div id="v-category-chips" class="v-category-chips" role="group" aria-label="Filtra per tag più frequenti"></div>
