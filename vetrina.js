@@ -141,15 +141,48 @@ function renderCategories() {
     box.innerHTML = chips.join("");
 }
 
+window.shareVetrinaPage = async function() {
+    const shareUrl = `${location.origin}${location.pathname}`;
+    const shareTitle = "4Hammer — Vetrina Miniature, Warhammer & Hobby";
+    const shareText = "Dai un'occhiata alla Vetrina 4Hammer! Miniature Warhammer, Magic e hobby aggiornati in tempo reale:";
+
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+            return;
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+        }
+    }
+
+    const waEl = document.getElementById("v-share-wa-link");
+    const tgEl = document.getElementById("v-share-tg-link");
+    if (waEl) waEl.href = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+    if (tgEl) tgEl.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+    document.getElementById("v-share-modal")?.classList.remove("hidden");
+};
+
+window.closeShareModal = function() {
+    document.getElementById("v-share-modal")?.classList.add("hidden");
+};
+
+window.copyCurrentVetrinaUrl = async function() {
+    const shareUrl = `${location.origin}${location.pathname}`;
+    try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Link Vetrina copiato negli appunti!");
+        window.closeShareModal();
+    } catch (_) {
+        showToast(shareUrl);
+    }
+};
+
 function updateSelectionUi() {
     const idSet = new Set(state.selectedIds);
     const selectedItems = state.selectedIds
         .map(id => state.allItems.find(x => x.id === id))
         .filter(Boolean);
     const pricing = calcSelectionPricing(selectedItems);
-
-    const badge = document.getElementById("v-cart-badge");
-    if (badge) badge.textContent = String(selectedItems.length);
 
     const fBar = document.getElementById("v-floating-bar");
     const fCnt = document.getElementById("v-floating-count");
@@ -588,6 +621,7 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
         window.closeDetailModal();
         window.closeCartModal();
+        window.closeShareModal();
     } else if (state.detailItem && e.key === "ArrowLeft") {
         window.stepDetailPhoto(-1);
     } else if (state.detailItem && e.key === "ArrowRight") {
