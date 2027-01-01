@@ -1,6 +1,8 @@
 // 4Hammer Vetrina Pubblica (GitHub Pages / Statico) — Zero segreti, 100% live su Supabase Edge Function public-catalog
 const PUBLIC_CATALOG_API = "https://fwfutukbothjobnxppvx.supabase.co/functions/v1/public-catalog";
 const CART_STORAGE_KEY = "4hammer_public_vetrina_cart_v1";
+const BUNDLE_DISCOUNT_MIN_ITEMS = 3;
+const BUNDLE_DISCOUNT_PCT = 10;
 
 const state = {
     allItems: [],
@@ -28,6 +30,42 @@ function fmtPrice(val) {
     const n = Number(val);
     if (!Number.isFinite(n) || n <= 0) return "Su richiesta";
     return Number.isInteger(n) ? `${n} €` : `${n.toFixed(2).replace(".", ",")} €`;
+}
+
+function fmtEur(val) {
+    const n = Number(val) || 0;
+    return `${n.toFixed(2).replace(".", ",")} €`;
+}
+
+function calcSelectionPricing(selectedItems) {
+    const list = Array.isArray(selectedItems) ? selectedItems : [];
+    const count = list.length;
+    const subtotal = Math.round(list.reduce((s, it) => s + (Number(it.prezzo) || 0), 0) * 100) / 100;
+    const hasDiscount = count >= BUNDLE_DISCOUNT_MIN_ITEMS && subtotal > 0;
+    const discountEur = hasDiscount ? Math.round(subtotal * (BUNDLE_DISCOUNT_PCT / 100) * 100) / 100 : 0;
+    const finalTotal = Math.round((subtotal - discountEur) * 100) / 100;
+    return {
+        count,
+        subtotal,
+        hasDiscount,
+        discountPct: hasDiscount ? BUNDLE_DISCOUNT_PCT : 0,
+        discountEur,
+        finalTotal,
+    };
+}
+
+function renderPricingHtml(pricing) {
+    if (pricing.hasDiscount) {
+        return `
+            <s class="v-price-orig">${esc(fmtEur(pricing.subtotal))}</s>
+            <span class="v-disc-pill">-${pricing.discountPct}% (-${esc(fmtEur(pricing.discountEur))})</span>
+            <strong class="v-price-final">${esc(fmtEur(pricing.finalTotal))}</strong>
+        `;
+    }
+    return `
+        <strong class="v-price-final">${esc(fmtEur(pricing.finalTotal))}</strong>
+        <span class="v-disc-hint">(-${BUNDLE_DISCOUNT_PCT}% da ${BUNDLE_DISCOUNT_MIN_ITEMS}+ art.)</span>
+    `;
 }
 
 function showToast(msg) {
@@ -108,7 +146,7 @@ function updateSelectionUi() {
     const selectedItems = state.selectedIds
         .map(id => state.allItems.find(x => x.id === id))
         .filter(Boolean);
-    const total = selectedItems.reduce((s, it) => s + (Number(it.prezzo) || 0), 0);
+    const pricing = calcSelectionPricing(selectedItems);
 
     const badge = document.getElementById("v-cart-badge");
     if (badge) badge.textContent = String(selectedItems.length);
@@ -119,7 +157,7 @@ function updateSelectionUi() {
     if (fBar) {
         fBar.classList.toggle("hidden", selectedItems.length === 0);
         if (fCnt) fCnt.textContent = `${selectedItems.length} ${selectedItems.length === 1 ? "articolo selezionato" : "articoli selezionati"}`;
-        if (fTot) fTot.textContent = `${total.toFixed(2).replace(".", ",")} €`;
+        if (fTot) fTot.innerHTML = renderPricingHtml(pricing);
     }
 
     document.querySelectorAll(".v-card[data-id]").forEach(card => {
@@ -203,10 +241,6 @@ window.setVetrinaCategory = function(cat) {
     state.activeCategory = String(cat || "all");
     renderCategories();
     renderGrid();
-    const activeChip = document.querySelector("#v-category-chips .v-cat-chip.active");
-    if (activeChip && typeof activeChip.scrollIntoView === "function") {
-        activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }
 };
 
 window.toggleSelectProduct = function(productId) {
@@ -342,8 +376,12 @@ function renderCartModalContents() {
         return;
     }
 
-    const total = selected.reduce((s, it) => s + (Number(it.prezzo) || 0), 0);
-    if (totalEl) totalEl.textContent = `${total.toFixed(2).replace(".", ",")} €`;
+    const pricing = calcSelectionPricing(selected);
+    const totalLblEl = document.getElementById("v-cart-total-label");
+    if (totalLblEl) {
+        totalLblEl.textContent = pricing.hasDiscount ? `Totale lotto (-${pricing.discountPct}%)` : "Totale indicativo";
+    }
+    if (totalEl) totalEl.innerHTML = renderPricingHtml(pricing);
     sumBox.classList.remove("hidden");
 
     itemsBox.innerHTML = selected.map(it => {
