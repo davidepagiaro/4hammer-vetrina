@@ -112,8 +112,71 @@ html, body {
     flex-shrink: 0;
 }
 .v-share-modal-card {
-    max-width: 420px;
-    padding: 18px;
+    max-width: 410px;
+    padding: 18px 18px 20px;
+}
+.v-share-icons-grid {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 2px 4px;
+}
+.v-share-ch-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    background: none;
+    border: none;
+    padding: 4px;
+    color: #cbd5e1;
+    text-decoration: none;
+    cursor: pointer;
+    min-width: 62px;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+.v-share-ch-item:hover {
+    transform: translateY(-2px);
+    color: #fff;
+}
+.v-share-ch-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+    transition: filter 0.15s ease;
+}
+.v-share-ch-item:hover .v-share-ch-circle {
+    filter: brightness(1.1);
+}
+.v-share-ch-circle.is-wa {
+    background: linear-gradient(135deg, #25d366, #128c7e);
+}
+.v-share-ch-circle.is-tg {
+    background: linear-gradient(135deg, #2aabee, #1d86c6);
+}
+.v-share-ch-circle.is-fb {
+    background: linear-gradient(135deg, #1877f2, #0d5bd9);
+}
+.v-share-ch-circle.is-mail {
+    background: linear-gradient(135deg, #475569, #334155);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.v-share-ch-circle.is-copy {
+    background: linear-gradient(135deg, #e5c158, #b58d1d);
+    color: #0b0d14;
+}
+.v-share-ch-name {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
 }
 
 /* Main */
