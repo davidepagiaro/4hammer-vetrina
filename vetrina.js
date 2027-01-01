@@ -585,6 +585,10 @@ window.exitSharedListMode = function() {
     updateSelectionUi();
 };
 
+window.closeSentAppModal = function() {
+    document.getElementById("v-sent-app-modal")?.classList.add("hidden");
+};
+
 window.sendSharedListToApp = async function() {
     const code = state.sharedListCode;
     if (!code) {
@@ -596,8 +600,11 @@ window.sendSharedListToApp = async function() {
         ctaBtn.disabled = true;
         ctaBtn.textContent = "Invio a 4Hammer...";
     }
+
+    let syncOk = false;
+    let syncErr = "";
     try {
-        await fetch(PUBLIC_CATALOG_API, {
+        const res = await fetch(PUBLIC_CATALOG_API, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -606,18 +613,60 @@ window.sendSharedListToApp = async function() {
                 product_ids: state.selectedIds,
             }),
         });
-    } catch (_) {}
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+            syncOk = true;
+        } else {
+            syncErr = data.error || `HTTP ${res.status}`;
+        }
+    } catch (err) {
+        syncErr = err && err.message ? err.message : "Errore di rete";
+    }
 
-    const appBase = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
-        ? location.origin
-        : "http://127.0.0.1:8000";
+    const isLocalHost = (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+    const appBase = isLocalHost ? location.origin : "http://127.0.0.1:8000";
     const targetUrl = `${appBase}/index.html?open_vetrina_lot=${encodeURIComponent(code)}`;
-    showToast(`Richiesta ${code} inviata in Offerta Lotti!`);
+
     if (ctaBtn) {
         ctaBtn.disabled = false;
-        ctaBtn.textContent = "Procedi in 4Hammer →";
+        ctaBtn.textContent = syncOk ? "✓ Inviata in 4Hammer" : "Procedi in 4Hammer →";
     }
-    window.location.href = targetUrl;
+
+    if (!syncOk) {
+        showToast(`Errore invio a 4Hammer: ${syncErr}`);
+        return;
+    }
+
+    showToast(`Richiesta ${code} inviata in 4Hammer (Offerta Lotti)!`);
+
+    // Se siamo già sul server locale del PC, apri subito 4Hammer in Offerta Lotti
+    if (isLocalHost) {
+        window.location.href = targetUrl;
+        return;
+    }
+
+    // Da GitHub Pages (PC, cellulare, browser integrato): mostra subito conferma chiara (zero schermate ERR_CONNECTION_REFUSED!)
+    const badgeEl = document.getElementById("v-sent-app-badge");
+    if (badgeEl) badgeEl.textContent = `✓ Lista ${code} (${state.selectedIds.length} art.) pronta in Offerta Lotti`;
+    const openLink = document.getElementById("v-sent-app-open-link");
+    if (openLink) openLink.href = targetUrl;
+    document.getElementById("v-sent-app-modal")?.classList.remove("hidden");
+
+    // Su PC desktop, se 4Hammer locale risponde entro 900ms, prova ad aprirlo automaticamente in una nuova scheda
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    if (!isMobileUa) {
+        try {
+            const ctrl = new AbortController();
+            const tId = setTimeout(() => ctrl.abort(), 900);
+            const hRes = await fetch("http://127.0.0.1:8000/api/health", { signal: ctrl.signal, mode: "cors" });
+            clearTimeout(tId);
+            if (hRes && hRes.ok) {
+                window.open(targetUrl, "_blank", "noopener");
+            }
+        } catch (_) {
+            // Se bloccato da CORS/PNA/webview, il tasto "Apri 4Hammer su questo PC ↗" resta pronto nella modale!
+        }
+    }
 };
 
 async function maybeLoadSharedListFromUrl() {
@@ -717,6 +766,7 @@ document.addEventListener("keydown", e => {
         window.closeDetailModal();
         window.closeCartModal();
         window.closeShareModal();
+        window.closeSentAppModal();
     } else if (state.detailItem && e.key === "ArrowLeft") {
         window.stepDetailPhoto(-1);
     } else if (state.detailItem && e.key === "ArrowRight") {
