@@ -12,6 +12,10 @@ const state = {
     activeCategory: "all",
     sortBy: "recent",
     selectedIds: [],
+    sharedListMode: false,
+    sharedListCode: "",
+    sharedListIds: [],
+    sharedListMeta: null,
     detailItem: null,
     detailPhotoIdx: 0,
     lastRequest: null,
@@ -94,6 +98,11 @@ function loadCartFromStorage() {
 }
 
 function getFilteredAndSortedItems() {
+    if (state.sharedListMode && state.sharedListIds.length > 0) {
+        const byId = new Map(state.allItems.map(it => [String(it.id), it]));
+        return state.sharedListIds.map(id => byId.get(String(id))).filter(Boolean);
+    }
+
     const q = state.searchQuery.toLowerCase().trim();
     const cat = state.activeCategory;
     let list = state.allItems.filter(it => {
@@ -191,10 +200,14 @@ function updateSelectionUi() {
     const fBar = document.getElementById("v-floating-bar");
     const fCnt = document.getElementById("v-floating-count");
     const fTot = document.getElementById("v-floating-total");
+    const fCta = document.getElementById("v-floating-cta-btn");
     if (fBar) {
         fBar.classList.toggle("hidden", selectedItems.length === 0);
         if (fCnt) fCnt.textContent = `${selectedItems.length} ${selectedItems.length === 1 ? "articolo selezionato" : "articoli selezionati"}`;
         if (fTot) fTot.innerHTML = renderPricingHtml(pricing);
+        if (fCta) {
+            fCta.textContent = state.sharedListMode ? "Procedi in 4Hammer →" : "Procedi →";
+        }
     }
 
     document.querySelectorAll(".v-card[data-id]").forEach(card => {
@@ -551,6 +564,59 @@ window.resetCartAfterDone = function() {
     window.closeCartModal();
 };
 
+window.onFloatingProceedClick = function() {
+    if (state.sharedListMode && state.sharedListCode) {
+        window.sendSharedListToApp();
+        return;
+    }
+    window.openCartModal();
+};
+
+window.exitSharedListMode = function() {
+    state.sharedListMode = false;
+    document.querySelector(".v-controls-card")?.classList.remove("hidden");
+    const banner = document.getElementById("v-shared-list-banner");
+    if (banner) banner.classList.add("hidden");
+    renderCategories();
+    renderGrid();
+    updateSelectionUi();
+};
+
+window.sendSharedListToApp = async function() {
+    const code = state.sharedListCode;
+    if (!code) {
+        window.openCartModal();
+        return;
+    }
+    const ctaBtn = document.getElementById("v-floating-cta-btn");
+    if (ctaBtn) {
+        ctaBtn.disabled = true;
+        ctaBtn.textContent = "Invio a 4Hammer...";
+    }
+    try {
+        await fetch(PUBLIC_CATALOG_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "send_to_app",
+                code,
+                product_ids: state.selectedIds,
+            }),
+        });
+    } catch (_) {}
+
+    const appBase = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+        ? location.origin
+        : "http://127.0.0.1:8000";
+    const targetUrl = `${appBase}/index.html?open_vetrina_lot=${encodeURIComponent(code)}`;
+    showToast(`Richiesta ${code} inviata in Offerta Lotti!`);
+    if (ctaBtn) {
+        ctaBtn.disabled = false;
+        ctaBtn.textContent = "Procedi in 4Hammer →";
+    }
+    window.location.href = targetUrl;
+};
+
 async function maybeLoadSharedListFromUrl() {
     const params = new URLSearchParams(location.search);
     const qParam = params.get("q");
@@ -573,18 +639,40 @@ async function maybeLoadSharedListFromUrl() {
             const res = await fetch(`${PUBLIC_CATALOG_API}?code=${encodeURIComponent(listCode)}`);
             const data = await res.json();
             if (res.ok && data.ok && data.request) {
-                const availSet = new Set(state.allItems.map(x => x.id));
-                const ids = (data.request.product_ids || []).filter(id => availSet.has(String(id)));
+                const req = data.request;
+                const availSet = new Set(state.allItems.map(x => String(x.id)));
+                const ids = (req.product_ids || []).map(String).filter(id => availSet.has(id));
+                state.sharedListMode = ids.length > 0;
+                state.sharedListCode = listCode;
+                state.sharedListIds = ids;
+                state.sharedListMeta = req;
                 if (ids.length > 0) {
-                    state.selectedIds = ids;
+                    state.selectedIds = [...ids];
                     saveCartToStorage();
+                    document.querySelector(".v-controls-card")?.classList.add("hidden");
                 }
+                const modeNice = {
+                    vinted: "Lotto su Vinted",
+                    wallapop: "Lotto su Wallapop",
+                    hand_paypal: "Consegna a mano",
+                    hand_cash: "Consegna a mano",
+                }[String(req.fulfillment_mode || "").toLowerCase()] || "Lotto";
+                const subParts = [
+                    modeNice,
+                    req.customer_name ? `Cliente: ${req.customer_name}` : "",
+                    req.customer_note ? `Note: ${req.customer_note}` : "",
+                ].filter(Boolean);
                 const banner = document.getElementById("v-shared-list-banner");
                 if (banner) {
                     banner.classList.remove("hidden");
                     banner.innerHTML = `
-                        <span>📋 Stai visualizzando la lista salvata <strong>${esc(listCode)}</strong> (${ids.length} articol${ids.length === 1 ? "o" : "i"} ancora disponibil${ids.length === 1 ? "e" : "i"}).</span>
-                        <button type="button" class="v-btn-gold" style="padding:6px 12px;font-size:0.78rem;" onclick="openCartModal()">Apri selezione</button>
+                        <div class="v-shared-banner-meta">
+                            <span>📋 <strong>Lista ${esc(listCode)}</strong> · ${ids.length} articol${ids.length === 1 ? "o" : "i"} selezionat${ids.length === 1 ? "o" : "i"}</span>
+                            <span class="v-shared-banner-sub">${esc(subParts.join(" · "))}</span>
+                        </div>
+                        <div class="v-shared-banner-actions">
+                            <button type="button" class="v-btn-muted" style="padding:6px 10px;font-size:0.75rem;" onclick="exitSharedListMode()">Mostra tutto il catalogo</button>
+                        </div>
                     `;
                 }
             }
