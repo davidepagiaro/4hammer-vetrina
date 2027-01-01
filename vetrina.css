@@ -1056,21 +1056,95 @@ html, body {
     gap: 8px;
     margin-bottom: 12px;
 }
-.v-done-secondary-row {
+.v-done-preview-wrap {
+    margin-bottom: 12px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 10px;
+    background: rgba(8, 10, 16, 0.72);
+    overflow: hidden;
+}
+.v-done-preview-bar {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.v-done-preview-lbl {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.2px;
+}
+.v-done-copy-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    color: #fde68a;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.v-done-copy-inline-btn:hover {
+    background: rgba(212, 175, 55, 0.24);
+    color: #fff;
+}
+.v-done-copy-inline-btn.is-copied {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(34, 197, 94, 0.65);
+    color: #86efac;
 }
 .v-done-textarea {
     width: 100%;
-    background: rgba(8, 10, 16, 0.7);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: #cbd5e1;
-    padding: 9px 10px;
-    font-size: 0.78rem;
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 10px 11px;
+    font-size: 0.79rem;
+    line-height: 1.45;
     font-family: inherit;
     resize: vertical;
-    margin-bottom: 10px;
+    display: block;
+    outline: none;
+}
+
+.v-share-modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0;
+}
+.v-share-modal-emblem {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+.v-share-modal-prefix {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+.v-share-modal-wordmark {
+    height: 16px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+.v-share-modal-accent {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold);
 }
 
 .v-toast {
