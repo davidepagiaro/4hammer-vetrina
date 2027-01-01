@@ -253,10 +253,20 @@ html, body {
 .v-search-wrap:focus-within {
     border-color: var(--gold);
 }
-.v-search-ico {
-    font-size: 0.9rem;
-    opacity: 0.8;
+.v-search-ico-btn {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    cursor: pointer;
     flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+.v-search-ico-btn:hover {
+    color: var(--gold);
 }
 .v-search-input {
     flex: 1;
@@ -277,6 +287,7 @@ html, body {
     line-height: 1;
 }
 .v-sort-wrap {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -292,6 +303,9 @@ html, body {
     white-space: nowrap;
 }
 .v-sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
     background: transparent;
     border: none;
     color: #fff;
@@ -299,10 +313,19 @@ html, body {
     font-weight: 600;
     outline: none;
     cursor: pointer;
+    padding-right: 4px;
 }
 .v-sort-select option {
     background: #151926;
     color: #fff;
+}
+.v-select-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+    pointer-events: none;
+    flex-shrink: 0;
 }
 
 .v-tags-dropdown {
@@ -359,8 +382,10 @@ html, body {
     color: var(--gold);
 }
 .v-tags-dropdown-chevron {
-    color: var(--gold);
-    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
     line-height: 1;
     transition: transform 0.18s ease;
 }
