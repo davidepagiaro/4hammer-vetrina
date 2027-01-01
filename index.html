@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=7">
+    <link rel="stylesheet" href="vetrina.css?v=8">
 </head>
 <body>
     <header class="v-header">
@@ -235,8 +235,28 @@
         </div>
     </div>
 
+    <!-- MODALE CONFERMA INVIO A 4HAMMER (funziona sia da PC che da cellulare) -->
+    <div id="v-sent-app-modal" class="v-modal-backdrop hidden" role="dialog" aria-modal="true" onclick="closeSentAppModal()">
+        <div class="v-modal-card v-share-modal-card" onclick="event.stopPropagation()">
+            <div class="v-cart-header">
+                <h2>✓ Richiesta inviata a 4Hammer</h2>
+                <button type="button" class="v-modal-close static" onclick="closeSentAppModal()" aria-label="Chiudi">&times;</button>
+            </div>
+            <div class="v-done-badge" id="v-sent-app-badge">Lista pronta in Offerta Lotti</div>
+            <p class="v-done-desc" id="v-sent-app-desc">
+                La richiesta è già sincronizzata e visibile in <strong>4Hammer → Gestione Vendite → Automazioni Multi-Piattaforma → Offerta Lotti</strong>.
+            </p>
+            <div class="v-done-actions">
+                <a id="v-sent-app-open-link" href="http://127.0.0.1:8000/index.html" target="_blank" rel="noopener" class="v-btn-gold v-btn-full" style="display:block;text-align:center;text-decoration:none;">
+                    Apri 4Hammer su questo PC ↗
+                </a>
+                <button type="button" class="v-btn-muted v-btn-full" onclick="closeSentAppModal()">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=7"></script>
+    <script src="vetrina.js?v=8"></script>
 </body>
 </html>
