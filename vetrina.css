@@ -334,17 +334,6 @@ html, body {
     color: var(--gold);
 }
 
-.v-count-info {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #cbd5e1;
-    white-space: nowrap;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
 /* Grid */
 .v-grid {
     display: grid;
