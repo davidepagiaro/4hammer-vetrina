@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=9">
+    <link rel="stylesheet" href="vetrina.css?v=10">
 </head>
 <body>
     <header class="v-header">
@@ -155,7 +155,10 @@
                     </div>
 
                     <div class="v-form-row-2">
-                        <input type="text" id="v-cust-name" class="v-input" maxlength="80" placeholder="Il tuo nome (opzionale)" autocomplete="name">
+                        <input type="text" id="v-cust-name" class="v-input" maxlength="80" placeholder="Il tuo nome" autocomplete="name">
+                        <input type="tel" id="v-cust-phone" class="v-input" maxlength="30" placeholder="Numero WhatsApp (per ricevere il link)" autocomplete="tel">
+                    </div>
+                    <div style="margin-bottom:12px;">
                         <input type="text" id="v-cust-note" class="v-input" maxlength="250" placeholder="Note o zona/orario preferito (opzionale)">
                     </div>
 
@@ -237,6 +240,6 @@
 
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=9"></script>
+    <script src="vetrina.js?v=10"></script>
 </body>
 </html>
