@@ -230,7 +230,7 @@ function updateSelectionUi() {
                 fCta.textContent = "✓ Richiesta inviata a 4Hammer";
                 fCta.classList.add("is-sent");
             } else {
-                fCta.textContent = state.sharedListMode ? "Procedi in 4Hammer →" : "Procedi →";
+                fCta.textContent = state.sharedListMode ? "Procedi in 4Hammer →" : "Mostra lista selezionata";
                 fCta.classList.remove("is-sent");
             }
         }
