@@ -149,7 +149,7 @@ function renderGrid() {
     const list = getFilteredAndSortedItems();
     const idSet = new Set(state.selectedIds);
     if (info) {
-        info.textContent = `${list.length} ${list.length === 1 ? "articolo disponibile" : "articoli disponibili"}`;
+        info.textContent = `${list.length} ${list.length === 1 ? "articolo" : "articoli"}`;
     }
 
     if (list.length === 0) {
@@ -161,10 +161,6 @@ function renderGrid() {
         const isSel = idSet.has(it.id);
         const cover = (it.immagini && it.immagini[0]) || "";
         const imgCount = (it.immagini || []).length;
-        const chBadges = [];
-        if (it.vinted_url) chBadges.push(`<span class="v-ch-tag vinted">Vinted</span>`);
-        if (it.wallapop_url) chBadges.push(`<span class="v-ch-tag wallapop">Wallapop</span>`);
-        if (!chBadges.length) chBadges.push(`<span class="v-ch-tag direct">Su richiesta / Lotto</span>`);
 
         return `
             <article class="v-card${isSel ? " is-selected" : ""}" data-id="${esc(it.id)}">
@@ -176,7 +172,6 @@ function renderGrid() {
                 </div>
                 <div class="v-card-body">
                     <div class="v-card-title" onclick="openDetailModal('${esc(it.id)}')" title="${esc(it.titolo)}">${esc(it.titolo)}</div>
-                    <div class="v-card-ch-row">${chBadges.join("")}</div>
                     <button type="button" class="v-card-select-btn${isSel ? " is-selected" : ""}" onclick="toggleSelectProduct('${esc(it.id)}')">
                         ${isSel ? "✓ Nella mia lista" : "+ Seleziona"}
                     </button>
@@ -208,6 +203,10 @@ window.setVetrinaCategory = function(cat) {
     state.activeCategory = String(cat || "all");
     renderCategories();
     renderGrid();
+    const activeChip = document.querySelector("#v-category-chips .v-cat-chip.active");
+    if (activeChip && typeof activeChip.scrollIntoView === "function") {
+        activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
 };
 
 window.toggleSelectProduct = function(productId) {
@@ -534,11 +533,6 @@ async function initPublicVetrina() {
         const validIds = new Set(state.allItems.map(x => x.id));
         state.selectedIds = state.selectedIds.filter(id => validIds.has(id));
         saveCartToStorage();
-
-        const sub = document.getElementById("v-shop-subtitle");
-        if (sub && state.shop.pickup_city) {
-            sub.textContent = `Catalogo live · Lotti Vinted/Wallapop o consegna a mano (${state.shop.pickup_city})`;
-        }
 
         await maybeLoadSharedListFromUrl();
         renderCategories();
