@@ -189,15 +189,31 @@ html, body {
 .v-shared-banner {
     margin-bottom: 14px;
     padding: 12px 14px;
-    border-radius: 10px;
-    background: rgba(34, 197, 94, 0.14);
-    border: 1px solid rgba(34, 197, 94, 0.48);
-    color: #dcfce7;
+    border-radius: 11px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.52);
+    color: #fef3c7;
     font-size: 0.85rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    flex-wrap: wrap;
+}
+.v-shared-banner-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.v-shared-banner-sub {
+    font-size: 0.76rem;
+    color: #cbd5e1;
+}
+.v-shared-banner-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
