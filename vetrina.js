@@ -62,7 +62,7 @@ function renderPricingHtml(pricing) {
     if (pricing.hasDiscount) {
         return `
             <s class="v-price-orig">${esc(fmtEur(pricing.subtotal))}</s>
-            <span class="v-disc-pill">-${pricing.discountPct}% (-${esc(fmtEur(pricing.discountEur))})</span>
+            <span class="v-disc-pill">-${pricing.discountPct}%</span>
             <strong class="v-price-final">${esc(fmtEur(pricing.finalTotal))}</strong>
         `;
     }
@@ -141,9 +141,16 @@ function renderCategories() {
         counts[it.categoria_generale] = (counts[it.categoria_generale] || 0) + 1;
     });
 
+    const orderedCats = [...state.categories].sort((a, b) => {
+        const aAlt = String(a || "").trim().toLowerCase() === "altro";
+        const bAlt = String(b || "").trim().toLowerCase() === "altro";
+        if (aAlt !== bAlt) return aAlt ? 1 : -1;
+        return String(a || "").localeCompare(String(b || ""), "it");
+    });
+
     const chips = [
         `<button type="button" class="v-cat-chip${state.activeCategory === "all" ? " active" : ""}" onclick="setVetrinaCategory('all')">Tutte (${counts.all})</button>`,
-        ...state.categories.map(cat =>
+        ...orderedCats.map(cat =>
             `<button type="button" class="v-cat-chip${state.activeCategory === cat ? " active" : ""}" onclick="setVetrinaCategory('${esc(cat)}')">${esc(cat)} (${counts[cat] || 0})</button>`
         ),
     ];
@@ -231,14 +238,10 @@ function updateSelectionUi() {
 
 function renderGrid() {
     const grid = document.getElementById("v-grid");
-    const info = document.getElementById("v-count-info");
     if (!grid) return;
 
     const list = getFilteredAndSortedItems();
     const idSet = new Set(state.selectedIds);
-    if (info) {
-        info.textContent = `${list.length} ${list.length === 1 ? "articolo" : "articoli"}`;
-    }
 
     if (list.length === 0) {
         grid.innerHTML = `<div class="v-loading-box">Nessun articolo trovato con i filtri attuali.</div>`;
