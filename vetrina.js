@@ -548,8 +548,8 @@ window.submitVetrinaRequest = async function() {
         document.getElementById("v-done-code").textContent = data.code || "";
         const isHand = String(mode).startsWith("hand_");
         document.getElementById("v-done-desc").textContent = isHand
-            ? "Richiesta inviata! Apri subito la chat WhatsApp per accordarci su consegna a mano e pagamento (ti manderò lì eventuale link PayPal dopo verifica disponibilità)."
-            : `Richiesta inviata! Apri la chat WhatsApp oppure copiami il link/codice: creerò subito il lotto dedicato su ${mode === "vinted" ? "Vinted" : "Wallapop"} e ti manderò il link per l'acquisto.`;
+            ? "Richiesta inviata! Mandami subito un messaggio su WhatsApp per accordarci per la consegna a mano e il pagamento."
+            : `Richiesta inviata! Mandami subito un messaggio su WhatsApp: creerò subito il lotto dedicato su ${mode === "vinted" ? "Vinted" : "Wallapop"} e ti manderò il link per l'acquisto.`;
 
         const waBtn = document.getElementById("v-done-wa-link");
         if (waBtn) {
@@ -560,8 +560,6 @@ window.submitVetrinaRequest = async function() {
                 waBtn.classList.add("hidden");
             }
         }
-        const copyLinkBtn = document.getElementById("v-done-copy-link-btn");
-        if (copyLinkBtn) copyLinkBtn.classList.toggle("hidden", !data.list_url);
 
         const ta = document.getElementById("v-done-preview-text");
         if (ta) ta.value = data.share_text || "";
@@ -579,24 +577,38 @@ window.submitVetrinaRequest = async function() {
     }
 };
 
-window.copyLastRequestLink = async function() {
-    const link = state.lastRequest && state.lastRequest.list_url;
-    if (!link) return;
-    try {
-        await navigator.clipboard.writeText(link);
-        showToast("Link lista copiato negli appunti!");
-    } catch (_) {
-        showToast("Copia il link dal testo qui sotto.");
-    }
-};
-
 window.copyLastRequestText = async function() {
     const txt = (state.lastRequest && state.lastRequest.share_text) || document.getElementById("v-done-preview-text")?.value || "";
     if (!txt) return;
+    const btn = document.getElementById("v-done-copy-text-btn");
+    const markCopied = () => {
+        if (btn) {
+            const lbl = btn.querySelector("span");
+            if (lbl) {
+                const orig = lbl.textContent;
+                lbl.textContent = "Copiato ✓";
+                btn.classList.add("is-copied");
+                setTimeout(() => {
+                    lbl.textContent = orig;
+                    btn.classList.remove("is-copied");
+                }, 2000);
+            }
+        }
+        showToast("Testo copiato negli appunti!");
+    };
     try {
         await navigator.clipboard.writeText(txt);
-        showToast("Testo lista copiato!");
+        markCopied();
     } catch (_) {
+        const ta = document.getElementById("v-done-preview-text");
+        if (ta) {
+            ta.select();
+            try {
+                document.execCommand("copy");
+                markCopied();
+                return;
+            } catch (__) {}
+        }
         showToast("Seleziona e copia il testo dal riquadro.");
     }
 };
