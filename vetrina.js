@@ -157,6 +157,17 @@ function renderCategories() {
         ),
     ];
     box.innerHTML = chips.join("");
+
+    const activePill = document.getElementById("v-tags-active-pill");
+    if (activePill) {
+        if (state.activeCategory === "all") {
+            activePill.textContent = `Tutte (${counts.all})`;
+            activePill.classList.remove("is-filtered");
+        } else {
+            activePill.textContent = `${state.activeCategory} (${counts[state.activeCategory] || 0})`;
+            activePill.classList.add("is-filtered");
+        }
+    }
 }
 
 window.shareVetrinaPage = async function() {
@@ -379,10 +390,16 @@ window.openDetailModal = function(productId) {
 
     const condLabels = { "1": "Nuovo", "2": "Nuovo senza etichetta", "3": "Ottimo", "4": "Buono", "5": "Discreto" };
     const condNice = condLabels[String(it.condizione || "").trim()] || String(it.condizione || "").trim();
-    const badges = [it.categoria_generale, it.brand, condNice].filter(Boolean);
-    document.getElementById("v-detail-badges").innerHTML = badges
-        .map(b => `<span class="v-info-pill">${esc(b)}</span>`)
-        .join("");
+    const condEl = document.getElementById("v-detail-cond");
+    if (condEl) {
+        if (condNice) {
+            condEl.innerHTML = `<span class="v-detail-cond-label">Condizione:</span> <strong>${esc(condNice)}</strong>`;
+            condEl.classList.remove("hidden");
+        } else {
+            condEl.innerHTML = "";
+            condEl.classList.add("hidden");
+        }
+    }
 
     const chLinks = [];
     if (it.vinted_url) {
@@ -392,8 +409,8 @@ window.openDetailModal = function(productId) {
         chLinks.push(`<a href="${esc(it.wallapop_url)}" target="_blank" rel="noopener" class="v-ext-link wallapop">Vedi su Wallapop ↗</a>`);
     }
     document.getElementById("v-detail-channels").innerHTML = chLinks.length
-        ? `<span style="font-size:0.76rem;color:#94a3b8;font-weight:600;">Disponibile anche su:</span> ${chLinks.join("")}`
-        : `<span style="font-size:0.76rem;color:#94a3b8;">Disponibile per lotto dedicato su Vinted/Wallapop o consegna a mano.</span>`;
+        ? `<span class="v-detail-channels-txt">Disponibile anche su:</span> ${chLinks.join("")}`
+        : `<span class="v-detail-channels-txt">Disponibile per lotto dedicato su Vinted/Wallapop o consegna a mano.</span>`;
 
     renderDetailPhoto();
     updateSelectionUi();
