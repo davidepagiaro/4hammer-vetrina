@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=2">
+    <link rel="stylesheet" href="vetrina.css?v=3">
 </head>
 <body>
     <header class="v-header">
@@ -69,10 +69,10 @@
     <div id="v-floating-bar" class="v-floating-bar hidden">
         <div class="v-floating-info">
             <strong id="v-floating-count">0 articoli selezionati</strong>
-            <span id="v-floating-total">0,00 €</span>
+            <div id="v-floating-total" class="v-floating-price-row">0,00 €</div>
         </div>
-        <button type="button" class="v-btn-gold" onclick="openCartModal()">
-            Procedi con la lista →
+        <button type="button" class="v-btn-gold v-floating-cta" onclick="openCartModal()">
+            Procedi →
         </button>
     </div>
 
@@ -119,8 +119,8 @@
                 <div id="v-cart-items" class="v-cart-items"></div>
                 <div id="v-cart-summary-box" class="v-cart-summary-box hidden">
                     <div class="v-cart-total-row">
-                        <span>Totale indicativo</span>
-                        <strong id="v-cart-total-val">0,00 €</strong>
+                        <span id="v-cart-total-label">Totale indicativo</span>
+                        <div id="v-cart-total-val" class="v-cart-total-val">0,00 €</div>
                     </div>
 
                     <div class="v-mode-section">
@@ -198,6 +198,6 @@
 
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=2"></script>
+    <script src="vetrina.js?v=3"></script>
 </body>
 </html>
