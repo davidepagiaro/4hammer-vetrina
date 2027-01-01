@@ -157,8 +157,12 @@ window.shareVetrinaPage = async function() {
 
     const waEl = document.getElementById("v-share-wa-link");
     const tgEl = document.getElementById("v-share-tg-link");
+    const fbEl = document.getElementById("v-share-fb-link");
+    const mailEl = document.getElementById("v-share-mail-link");
     if (waEl) waEl.href = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
     if (tgEl) tgEl.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+    if (fbEl) fbEl.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+    if (mailEl) mailEl.href = `mailto:?subject=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(`${shareText}\n\n${shareUrl}`)}`;
     document.getElementById("v-share-modal")?.classList.remove("hidden");
 };
 
