@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=3">
+    <link rel="stylesheet" href="vetrina.css?v=4">
 </head>
 <body>
     <header class="v-header">
@@ -22,10 +22,15 @@
                     <span class="v-brand-accent">VETRINA</span>
                 </h1>
             </div>
-            <button type="button" id="v-open-cart-btn" class="v-cart-btn" onclick="openCartModal()">
-                <span class="v-cart-icon" aria-hidden="true">🛍️</span>
-                <span class="v-cart-label">La mia lista</span>
-                <span id="v-cart-badge" class="v-cart-badge">0</span>
+            <button type="button" id="v-share-page-btn" class="v-share-btn" onclick="shareVetrinaPage()" title="Condividi la Vetrina con i tuoi contatti" aria-label="Condividi la Vetrina">
+                <svg class="v-share-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span class="v-share-label">Condividi</span>
             </button>
         </div>
     </header>
@@ -143,15 +148,8 @@
                             <label class="v-mode-option">
                                 <input type="radio" name="v-fulfillment-mode" value="hand_paypal">
                                 <span class="v-mode-box">
-                                    <strong>Consegna a mano · PayPal <span class="v-pref-tag">Preferito</span></strong>
-                                    <small>Ci accordiamo su WhatsApp e ti invio il link PayPal</small>
-                                </span>
-                            </label>
-                            <label class="v-mode-option">
-                                <input type="radio" name="v-fulfillment-mode" value="hand_cash">
-                                <span class="v-mode-box">
-                                    <strong>Consegna a mano · Contanti</strong>
-                                    <small>Ci accordiamo direttamente su WhatsApp per il ritiro</small>
+                                    <strong>Consegna a mano</strong>
+                                    <small>Ci accordiamo su WhatsApp e ti invio il link PayPal o paga alla consegna</small>
                                 </span>
                             </label>
                         </div>
@@ -163,8 +161,8 @@
                     </div>
 
                     <div class="v-cart-footer-actions">
-                        <button type="button" class="v-btn-muted" onclick="clearCartSelection()">Svuota lista</button>
-                        <button type="button" id="v-submit-req-btn" class="v-btn-gold" onclick="submitVetrinaRequest()">
+                        <button type="button" class="v-btn-muted v-btn-clear-list" onclick="clearCartSelection()">Svuota lista</button>
+                        <button type="button" id="v-submit-req-btn" class="v-btn-gold v-btn-confirm-req" onclick="submitVetrinaRequest()">
                             Conferma e prepara richiesta →
                         </button>
                     </div>
@@ -196,8 +194,32 @@
         </div>
     </div>
 
+    <!-- MODALE CONDIVIDI VETRINA (fallback desktop quando Web Share API non disponibile) -->
+    <div id="v-share-modal" class="v-modal-backdrop hidden" role="dialog" aria-modal="true" onclick="closeShareModal()">
+        <div class="v-modal-card v-share-modal-card" onclick="event.stopPropagation()">
+            <div class="v-cart-header">
+                <h2>Condividi 4Hammer Vetrina</h2>
+                <button type="button" class="v-modal-close static" onclick="closeShareModal()" aria-label="Chiudi">&times;</button>
+            </div>
+            <p class="v-done-desc">Invia il link del catalogo ai tuoi contatti:</p>
+            <div class="v-done-actions">
+                <a id="v-share-wa-link" href="#" target="_blank" rel="noopener" class="v-btn-whatsapp">
+                    💬 Condividi su WhatsApp
+                </a>
+                <div class="v-done-secondary-row">
+                    <a id="v-share-tg-link" href="#" target="_blank" rel="noopener" class="v-btn-outline" style="text-align:center;text-decoration:none;">
+                        ✈️ Telegram
+                    </a>
+                    <button type="button" class="v-btn-outline" onclick="copyCurrentVetrinaUrl()">
+                        🔗 Copia Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=3"></script>
+    <script src="vetrina.js?v=4"></script>
 </body>
 </html>
