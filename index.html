@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=10">
+    <link rel="stylesheet" href="vetrina.css?v=11">
 </head>
 <body>
     <header class="v-header">
@@ -60,7 +60,16 @@
                     </div>
                 </div>
             </div>
-            <div id="v-category-chips" class="v-category-chips" role="group" aria-label="Filtra per categoria generale"></div>
+            <details id="v-tags-dropdown" class="v-tags-dropdown">
+                <summary class="v-tags-dropdown-summary">
+                    <span class="v-tags-dropdown-title">Tag più frequenti</span>
+                    <span class="v-tags-dropdown-right">
+                        <span id="v-tags-active-pill" class="v-tags-active-pill">Tutte</span>
+                        <span class="v-tags-dropdown-chevron" aria-hidden="true">▾</span>
+                    </span>
+                </summary>
+                <div id="v-category-chips" class="v-category-chips" role="group" aria-label="Filtra per tag più frequenti"></div>
+            </details>
         </section>
 
         <!-- Griglia articoli -->
@@ -95,9 +104,11 @@
                     <div id="v-detail-thumbs" class="v-detail-thumbs"></div>
                 </div>
                 <div class="v-detail-info">
-                    <div class="v-detail-badges" id="v-detail-badges"></div>
                     <h2 id="v-detail-title" class="v-detail-title"></h2>
-                    <div id="v-detail-price" class="v-detail-price"></div>
+                    <div class="v-detail-price-row">
+                        <div id="v-detail-price" class="v-detail-price"></div>
+                        <div id="v-detail-cond" class="v-detail-cond hidden"></div>
+                    </div>
                     <div id="v-detail-desc" class="v-detail-desc"></div>
                     <div id="v-detail-channels" class="v-detail-channels"></div>
                     <div class="v-detail-actions">
@@ -240,6 +251,6 @@
 
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=10"></script>
+    <script src="vetrina.js?v=11"></script>
 </body>
 </html>
