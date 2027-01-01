@@ -5,24 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4Hammer — Vetrina Miniature, Warhammer &amp; Hobby</title>
     <meta name="description" content="Sfoglia gli articoli disponibili di 4Hammer, seleziona i tuoi preferiti e richiedi un lotto dedicato su Vinted, Wallapop o consegna a mano.">
+    <link rel="icon" href="assets/4hammer_emblem.png?v=1" type="image/png">
+    <link rel="apple-touch-icon" href="assets/4hammer_emblem.png?v=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=1">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="vetrina.css?v=2">
 </head>
 <body>
     <header class="v-header">
         <div class="v-header-inner">
             <div class="v-brand">
-                <div class="v-brand-emblem" aria-hidden="true">4H</div>
-                <div>
-                    <h1 class="v-brand-title">4HAMMER <span class="v-brand-accent">VETRINA</span></h1>
-                    <p class="v-brand-sub" id="v-shop-subtitle">Catalogo aggiornato in tempo reale · Lotti su Vinted, Wallapop o consegna a mano</p>
-                </div>
+                <img src="assets/4hammer_emblem.png?v=1" alt="Logo 4Hammer" class="v-brand-emblem-img">
+                <h1 class="v-brand-title">
+                    <img src="assets/4hammer_wordmark.png?v=1" alt="4HAMMER" class="v-brand-wordmark">
+                    <span class="v-brand-accent">VETRINA</span>
+                </h1>
             </div>
             <button type="button" id="v-open-cart-btn" class="v-cart-btn" onclick="openCartModal()">
-                <span class="v-cart-icon">🛍️</span>
-                <span>La mia lista</span>
+                <span class="v-cart-icon" aria-hidden="true">🛍️</span>
+                <span class="v-cart-label">La mia lista</span>
                 <span id="v-cart-badge" class="v-cart-badge">0</span>
             </button>
         </div>
@@ -37,25 +39,24 @@
             <div class="v-controls-top">
                 <div class="v-search-wrap">
                     <span class="v-search-ico" aria-hidden="true">🔍</span>
-                    <input type="text" id="v-search-input" class="v-search-input" placeholder="Cerca miniature, Warhammer, Nani, Space Marine, Magic..." oninput="onVetrinaSearch(this.value)" autocomplete="off">
+                    <input type="text" id="v-search-input" class="v-search-input" placeholder="Cerca miniature, Warhammer, Magic..." oninput="onVetrinaSearch(this.value)" autocomplete="off">
                     <button type="button" id="v-search-clear" class="v-search-clear hidden" onclick="clearVetrinaSearch()" aria-label="Pulisci ricerca">&times;</button>
                 </div>
-                <div class="v-sort-wrap">
-                    <label for="v-sort-select" class="v-sort-label">Ordina:</label>
-                    <select id="v-sort-select" class="v-sort-select" onchange="onVetrinaSort(this.value)">
-                        <option value="recent">Più recenti</option>
-                        <option value="price_asc">Prezzo: dal più basso</option>
-                        <option value="price_desc">Prezzo: dal più alto</option>
-                        <option value="name_asc">Nome (A → Z)</option>
-                        <option value="cat_asc">Categoria generale</option>
-                    </select>
+                <div class="v-controls-subrow">
+                    <div class="v-sort-wrap">
+                        <label for="v-sort-select" class="v-sort-label">Ordina:</label>
+                        <select id="v-sort-select" class="v-sort-select" onchange="onVetrinaSort(this.value)" aria-label="Ordina articoli">
+                            <option value="recent">Più recenti</option>
+                            <option value="price_asc">Prezzo: crescente</option>
+                            <option value="price_desc">Prezzo: decrescente</option>
+                            <option value="name_asc">Nome (A → Z)</option>
+                            <option value="cat_asc">Categoria</option>
+                        </select>
+                    </div>
+                    <span id="v-count-info" class="v-count-info">Caricamento...</span>
                 </div>
             </div>
             <div id="v-category-chips" class="v-category-chips" role="group" aria-label="Filtra per categoria generale"></div>
-            <div class="v-meta-strip">
-                <span id="v-count-info" class="v-count-info">Caricamento catalogo...</span>
-                <span class="v-tip-inline">💡 Clicca su una foto per vedere la scheda completa o spunta gli articoli per creare un lotto.</span>
-            </div>
         </section>
 
         <!-- Griglia articoli -->
@@ -197,6 +198,6 @@
 
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=1"></script>
+    <script src="vetrina.js?v=2"></script>
 </body>
 </html>
