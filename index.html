@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="vetrina.css?v=5">
+    <link rel="stylesheet" href="vetrina.css?v=6">
 </head>
 <body>
     <header class="v-header">
@@ -76,7 +76,7 @@
             <strong id="v-floating-count">0 articoli selezionati</strong>
             <div id="v-floating-total" class="v-floating-price-row">0,00 €</div>
         </div>
-        <button type="button" class="v-btn-gold v-floating-cta" onclick="openCartModal()">
+        <button type="button" id="v-floating-cta-btn" class="v-btn-gold v-floating-cta" onclick="onFloatingProceedClick()">
             Procedi →
         </button>
     </div>
@@ -238,6 +238,6 @@
 
     <div id="v-toast" class="v-toast hidden" role="status"></div>
 
-    <script src="vetrina.js?v=5"></script>
+    <script src="vetrina.js?v=6"></script>
 </body>
 </html>
